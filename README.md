@@ -77,12 +77,23 @@ mvn test
 
 Reports are written to `eval/reports/`. Every time CareerRAG answers something wrongly, add that question to `eval/golden-set.json`: the eval set is a living regression suite.
 
-## Resume entry (fill in the numbers from your own eval report)
+## Results
 
-**CareerRAG** | Java 21, Spring Boot 3, PostgreSQL/pgvector, Gemini, Docker, Testcontainers
-- Built a retrieval-augmented generation system over personal code and documents with **hybrid retrieval** (pgvector HNSW dense search + PostgreSQL full-text search fused with Reciprocal Rank Fusion) and LLM reranking; answers cite their sources.
-- Designed an **evaluation harness** (Hit@k, Recall@k, MRR, LLM-judged faithfulness) over a __-question golden set; hybrid + rerank improved MRR from __ (dense only) to __, and structure-aware chunking improved Recall@5 by __ points over fixed windows.
-- Shipped job-description gap analysis that generates evidence-cited resume bullets and learning plans, with secret/PII redaction before any text reaches an external model and incremental, hash-based re-indexing.
+First evaluation run (29 Nov 2026): 22-question golden set over an index of 375 documents split into 1,054 structure-aware chunks. This run used the offline hashing embeddings, so "dense" here is not yet semantic search.
+
+| Mode (k=5) | Hit@5 | Recall@5 | MRR | p95 latency |
+| --- | --- | --- | --- | --- |
+| Dense | 0.41 | 0.39 | 0.292 | 20 ms |
+| Keyword | 0.68 | 0.57 | 0.467 | 16 ms |
+| **Hybrid (RRF)** | **0.77** | **0.68** | 0.439 | 26 ms |
+
+What it shows:
+
+- Hybrid retrieval finds a relevant chunk most often (Hit@5 0.77 against 0.41 for dense-only and 0.68 for keyword-only).
+- Keyword search still ranks its hits slightly higher (MRR 0.467 against 0.439), which is the gap LLM reranking is meant to close.
+- Questions about rate limiting, webhooks and OAuth2 were missed by every mode; they point at how those files are chunked and labelled.
+
+Next: rerun with Gemini embeddings and the HYBRID_RERANK mode.
 
 ## Troubleshooting
 
