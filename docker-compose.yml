@@ -1,0 +1,31 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: careerrag-postgres
+    environment:
+      POSTGRES_DB: careerrag
+      POSTGRES_USER: careerrag
+      POSTGRES_PASSWORD: careerrag
+    ports:
+      - "5433:5432"
+    volumes:
+      - careerrag-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careerrag -d careerrag"]
+      interval: 5s
+      retries: 10
+
+  # Optional fully-local LLM. Start with: docker compose --profile local-llm up -d
+  # then: docker exec careerrag-ollama ollama pull nomic-embed-text && docker exec careerrag-ollama ollama pull llama3.2
+  ollama:
+    image: ollama/ollama:latest
+    container_name: careerrag-ollama
+    profiles: ["local-llm"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - careerrag-ollama:/root/.ollama
+
+volumes:
+  careerrag-pgdata:
+  careerrag-ollama:

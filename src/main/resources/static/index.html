@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareerRAG</title>
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --ink:#1b1f24; --muted:#5f6b7a; --line:#e2e6eb; --accent:#2f5bd3; --ok:#1f7a4d; --warn:#a86400; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111418; --panel:#191d23; --ink:#e6e9ee; --muted:#98a2b0; --line:#2a3039; --accent:#7c9cff; --ok:#4cc38a; --warn:#f0b350; --bad:#ff7a70; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:18px 28px; border-bottom:1px solid var(--line); background:var(--panel); display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; }
+  #status { color:var(--muted); font-size:13px; }
+  nav { display:flex; gap:4px; padding:0 28px; background:var(--panel); border-bottom:1px solid var(--line); }
+  nav button { border:0; background:none; padding:12px 14px; font:inherit; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; }
+  nav button.active { color:var(--ink); border-bottom-color:var(--accent); font-weight:600; }
+  main { max-width:1000px; margin:0 auto; padding:24px 28px 60px; }
+  section { display:none; } section.active { display:block; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:14px; }
+  textarea, input, select { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:9px 11px; width:100%; }
+  textarea { min-height:90px; resize:vertical; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .row > select, .row > input { width:auto; }
+  button.primary { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 16px; font:inherit; font-weight:600; cursor:pointer; }
+  button.primary:disabled { opacity:.6; cursor:wait; }
+  .muted { color:var(--muted); font-size:13px; }
+  .answer { white-space:pre-wrap; }
+  .cite { border-left:3px solid var(--line); padding:6px 12px; margin:8px 0; }
+  .cite b { font-size:13px; }
+  .cite pre { white-space:pre-wrap; margin:6px 0 0; font:12px/1.45 ui-monospace, Consolas, monospace; color:var(--muted); max-height:160px; overflow:auto; }
+  .pill { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; border:1px solid var(--line); margin-right:4px; }
+  .strong { color:var(--ok); border-color:var(--ok); } .partial { color:var(--warn); border-color:var(--warn); } .missing { color:var(--bad); border-color:var(--bad); }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  .score { font-size:34px; font-weight:700; }
+  .error { color:var(--bad); }
+  h3 { margin:4px 0 10px; font-size:16px; }
+  ul { margin:6px 0; padding-left:20px; }
+</style>
+</head>
+<body>
+<header><h1>CareerRAG</h1><span id="status">connecting...</span></header>
+<nav>
+  <button data-tab="ask" class="active">Ask</button>
+  <button data-tab="jd">Job match</button>
+  <button data-tab="interview">Interview prep</button>
+  <button data-tab="eval">Evaluate</button>
+  <button data-tab="ingest">Ingest</button>
+</nav>
+<main>
+  <section id="ask" class="active">
+    <div class="card">
+      <textarea id="q" placeholder="e.g. How did I make payments idempotent in ByteVault?"></textarea>
+      <div class="row">
+        <select id="mode"><option>HYBRID_RERANK</option><option>HYBRID</option><option>DENSE</option><option>KEYWORD</option></select>
+        <input id="k" type="number" min="1" max="20" value="5" style="width:80px" title="top-k">
+        <button class="primary" id="askBtn">Ask</button>
+        <span class="muted">Compare modes on the same question to see what each retriever is good at.</span>
+      </div>
+    </div>
+    <div id="askOut"></div>
+  </section>
+
+  <section id="jd">
+    <div class="card">
+      <textarea id="jdText" style="min-height:180px" placeholder="Paste a job description (internship / SDE / backend / AI engineer)..."></textarea>
+      <div class="row"><button class="primary" id="jdBtn">Analyse fit</button>
+        <span class="muted">Skill gaps, resume bullets backed by your own code, and a learning plan.</span></div>
+    </div>
+    <div id="jdOut"></div>
+  </section>
+
+  <section id="interview">
+    <div class="card">
+      <input id="topic" placeholder="e.g. ByteVault transactional outbox, KVG Trust JWT refresh rotation, rate limiting">
+      <div class="row"><input id="count" type="number" min="1" max="15" value="6" style="width:80px">
+        <button class="primary" id="ivBtn">Generate questions</button></div>
+    </div>
+    <div id="ivOut"></div>
+  </section>
+
+  <section id="eval">
+    <div class="card">
+      <div class="row" style="margin-top:0">
+        <input id="evalK" type="number" min="1" max="20" value="5" style="width:80px" title="k">
+        <label><input id="evalGen" type="checkbox" style="width:auto"> include generation (LLM judge, slower)</label>
+        <button class="primary" id="evalBtn">Run evaluation</button>
+      </div>
+      <p class="muted">Runs every question in <code>eval/golden-set.json</code> through each retrieval mode. Re-ingest with a different chunking strategy and run again to compare.</p>
+    </div>
+    <div id="evalOut"></div>
+  </section>
+
+  <section id="ingest">
+    <div class="card">
+      <textarea id="paths" placeholder="One folder or file per line. Leave empty to use careerrag.ingest.paths from config/application.yml"></textarea>
+      <div class="row">
+        <select id="strategy"><option value="">default strategy</option><option>structure</option><option>fixed</option></select>
+        <label><input id="force" type="checkbox" style="width:auto"> force re-embed</label>
+        <button class="primary" id="ingestBtn">Ingest</button>
+      </div>
+    </div>
+    <div id="ingestOut"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button, section').forEach(e => e.classList.remove('active'));
+  b.classList.add('active'); $(b.dataset.tab).classList.add('active');
+});
+
+async function api(path, body, method = 'POST') {
+  const res = await fetch('/api' + path, { method, headers: {'Content-Type':'application/json'}, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || data.message || res.statusText);
+  return data;
+}
+
+async function run(btn, out, fn) {
+  btn.disabled = true; $(out).innerHTML = '<div class="card muted">Working...</div>';
+  try { $(out).innerHTML = await fn(); } catch (e) { $(out).innerHTML = `<div class="card error">${esc(e.message)}</div>`; }
+  finally { btn.disabled = false; }
+}
+
+function citations(list) {
+  return list.map(c => `<div class="cite"><b>[${c.n}] ${esc(c.title)}${c.heading ? ' › ' + esc(c.heading) : ''}</b>
+    <span class="muted"> ${esc(c.docType)} · score ${c.score.toFixed(3)} · ${esc(Object.entries(c.ranks || {}).map(([k,v]) => k + ' #' + v).join(', '))}</span>
+    <pre>${esc(c.snippet)}</pre></div>`).join('');
+}
+
+async function refreshStatus() {
+  try {
+    const s = await api('/status', null, 'GET');
+    $('status').textContent = `${s.chatModel} · ${s.index.documents} docs · ${s.index.chunks} chunks · chunking: ${s.chunking.strategy}`;
+    if (!$('paths').value && s.defaultIngestPaths.length) $('paths').placeholder = 'Default paths:\n' + s.defaultIngestPaths.join('\n');
+  } catch (e) { $('status').textContent = 'API unreachable: ' + e.message; }
+}
+
+$('askBtn').onclick = () => run($('askBtn'), 'askOut', async () => {
+  const r = await api('/ask', { question: $('q').value, mode: $('mode').value, topK: +$('k').value });
+  return `<div class="card"><div class="answer">${esc(r.answer)}</div>
+    <p class="muted">${esc(r.mode)} · retrieval ${r.timingsMs.retrieval} ms · total ${r.timingsMs.total ?? r.timingsMs.retrieval} ms · tokens in/out ${r.inputTokens}/${r.outputTokens}</p></div>
+    <div class="card"><h3>Sources</h3>${citations(r.citations)}</div>`;
+});
+
+$('jdBtn').onclick = () => run($('jdBtn'), 'jdOut', async () => {
+  const r = await api('/career/jd-match', { jobDescription: $('jdText').value });
+  const a = r.analysis || {};
+  const skills = (a.skills || []).map(s => `<tr><td>${esc(s.skill)}</td><td><span class="pill ${esc(s.status)}">${esc(s.status)}</span></td>
+     <td>${esc(s.note)}</td><td>${(s.evidence || []).map(n => '[' + n + ']').join(' ')}</td></tr>`).join('');
+  const bullets = (a.tailoredBullets || []).map(b => `<li>${esc(b.bullet)} <span class="muted">${(b.evidence || []).map(n => '[' + n + ']').join('')}</span></li>`).join('');
+  const plan = (a.learningPlan || []).map(p => `<div class="cite"><b>${esc(p.skill)}</b> <span class="muted">${esc(p.why)}</span>
+     <ul>${(p.steps || []).map(s => `<li>${esc(s)}</li>`).join('')}</ul><div><b>Mini-project:</b> ${esc(p.miniProject)}</div></div>`).join('');
+  return `<div class="card"><div class="score">${r.matchScore}% match</div><p>${esc(r.role)}</p><p>${esc(a.summary)}</p></div>
+    <div class="card"><h3>Skills</h3><table><tr><th>Skill</th><th>Status</th><th>Note</th><th>Evidence</th></tr>${skills}</table></div>
+    ${bullets ? `<div class="card"><h3>Tailored resume bullets</h3><ul>${bullets}</ul><p class="muted">Every bullet cites the evidence it is based on: check them before using.</p></div>` : ''}
+    ${plan ? `<div class="card"><h3>Learning plan</h3>${plan}</div>` : ''}
+    <div class="card"><h3>Evidence</h3>${citations(r.evidence)}</div>`;
+});
+
+$('ivBtn').onclick = () => run($('ivBtn'), 'ivOut', async () => {
+  const r = await api('/career/interview', { topic: $('topic').value, count: +$('count').value });
+  const qs = (r.result.questions || []).map((q, i) => `<div class="card"><b>Q${i + 1}. ${esc(q.question)}</b> <span class="pill">${esc(q.difficulty)}</span>
+    <details><summary class="muted">answer outline</summary><ul>${(q.answerOutline || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+    <p><b>Follow-up:</b> ${esc(q.followUp)} <span class="muted">${(q.evidence || []).map(n => '[' + n + ']').join('')}</span></p></details></div>`).join('');
+  return (qs || `<div class="card muted">${esc(r.result.note || 'No questions returned.')}</div>`) + `<div class="card"><h3>Evidence</h3>${citations(r.evidence)}</div>`;
+});
+
+$('evalBtn').onclick = () => run($('evalBtn'), 'evalOut', async () => {
+  const r = await fetch(`/api/eval?k=${$('evalK').value}&generation=${$('evalGen').checked}`, { method: 'POST' }).then(async x => {
+    const d = await x.json(); if (!x.ok) throw new Error(d.error || x.statusText); return d; });
+  const rows = r.retrieval.map(m => `<tr><td>${m.mode}</td><td>${m.hitRate.toFixed(2)}</td><td>${m.recall.toFixed(2)}</td><td>${m.mrr.toFixed(3)}</td>
+     <td>${m.avgLatencyMs.toFixed(0)}</td><td>${m.p95LatencyMs.toFixed(0)}</td><td class="muted">${esc(m.missedQuestionIds.join(', '))}</td></tr>`).join('');
+  const g = r.generation;
+  return `<div class="card"><h3>Retrieval (${r.questions} questions, k=${r.retrieval[0]?.k})</h3>
+    <table><tr><th>Mode</th><th>Hit@k</th><th>Recall@k</th><th>MRR</th><th>Avg ms</th><th>p95 ms</th><th>Missed</th></tr>${rows}</table>
+    <p class="muted">${esc(r.embeddingModel)} · report saved to ${esc(r.reportFile)}</p></div>
+    ${g ? `<div class="card"><h3>Generation (${g.mode})</h3>Faithfulness ${Number(g.faithfulness).toFixed(2)} · key-term coverage ${Number(g.keywordCoverage).toFixed(2)} · cited answers ${g.citationRate.toFixed(2)}</div>` : ''}`;
+});
+
+$('ingestBtn').onclick = () => run($('ingestBtn'), 'ingestOut', async () => {
+  const paths = $('paths').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const r = await api('/ingest', { paths, strategy: $('strategy').value || null, force: $('force').checked });
+  refreshStatus();
+  return `<div class="card">Scanned ${r.filesScanned} files: ${r.filesIngested} ingested, ${r.filesUnchanged} unchanged, ${r.filesRemoved} removed,
+    ${r.chunksWritten} chunks in ${(r.elapsedMs / 1000).toFixed(1)} s (${esc(r.strategy)}, ${esc(r.embeddingModel)}).
+    ${r.failures.length ? `<ul class="error">${r.failures.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}</div>`;
+});
+
+refreshStatus();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+target/
+.idea/
+.vscode/
+*.iml
+.env
+# personal paths / keys
+config/application.yml
+# eval reports reference local file paths; commit a curated one by hand if you want to show results
+eval/reports/

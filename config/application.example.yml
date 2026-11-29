@@ -1,0 +1,7 @@
+# Copy to config/application.yml (git-ignored) and list the folders/files you want CareerRAG to learn from.
+careerrag:
+  ingest:
+    paths:
+      - C:/path/to/your/Resume.pdf
+      - C:/path/to/project-one
+      - C:/path/to/project-two/docs

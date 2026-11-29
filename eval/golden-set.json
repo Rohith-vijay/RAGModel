@@ -1,0 +1,27 @@
+{
+  "description": "Questions about my own resume and projects. 'relevant' = substrings of the source file paths that contain the answer (any match counts). 'mustMention' = key terms a correct answer should contain. Add a question every time CareerRAG gets something wrong: that is how the eval set grows.",
+  "items": [
+    { "id": "rate-limit", "question": "How is API rate limiting implemented and what limits apply?", "relevant": ["RateLimitingFilter"], "mustMention": ["Bucket4j"] },
+    { "id": "refresh-rotation", "question": "How are refresh tokens rotated and how is token reuse detected?", "relevant": ["RefreshTokenService"], "mustMention": ["refresh"] },
+    { "id": "webhook", "question": "How does the trust platform verify Razorpay webhooks and avoid processing the same event twice?", "relevant": ["RazorpayWebhookController", "ProcessedWebhookEvent"], "mustMention": ["signature"] },
+    { "id": "receipt-pdf", "question": "How are donation receipts generated as PDF files?", "relevant": ["PdfReceiptService"], "mustMention": ["PDF"] },
+    { "id": "pan-encryption", "question": "How is the donor PAN number encrypted before it is stored?", "relevant": ["PanEncryptionConverter"], "mustMention": ["AES"] },
+    { "id": "audit-aop", "question": "How does admin audit logging work using aspects?", "relevant": ["AuditAspect", "AuditAction"], "mustMention": ["audit"] },
+    { "id": "jwt-filter", "question": "Where is the JWT read from an incoming request and validated?", "relevant": ["JwtAuthenticationFilter"], "mustMention": ["cookie"] },
+    { "id": "html-sanitize", "question": "How is user-submitted HTML sanitized to prevent XSS?", "relevant": ["HtmlSanitizer"], "mustMention": ["sanitiz"] },
+    { "id": "turnstile", "question": "How is the Cloudflare Turnstile CAPTCHA token verified?", "relevant": ["TurnstileService"], "mustMention": ["Turnstile"] },
+    { "id": "websocket", "question": "How are real-time notifications pushed to a specific user over WebSocket?", "relevant": ["WebSocketConfig", "NotificationService"], "mustMention": ["STOMP"] },
+    { "id": "image-upload", "question": "How are uploaded images optimized and stored?", "relevant": ["CloudinaryService", "ImageOptimizer"], "mustMention": ["Cloudinary"] },
+    { "id": "template-security", "question": "Which security headers and hardening does the backend template provide?", "relevant": ["Backend_template"], "mustMention": ["HSTS"] },
+    { "id": "loan-states", "question": "What statuses can a loan move through in CrediFlow?", "relevant": ["LoanStatus", "LoanService"], "mustMention": ["APPROVED"] },
+    { "id": "risk-score", "question": "How does the loan system compute a borrower's risk score?", "relevant": ["RiskService"], "mustMention": ["risk"] },
+    { "id": "emi-reminder", "question": "How are EMI payment reminders scheduled and sent?", "relevant": ["EmiReminderService"], "mustMention": ["EMI"] },
+    { "id": "excel-export", "question": "How are loan reports exported to Excel or CSV?", "relevant": ["ExcelService", "ReportService"], "mustMention": ["Excel"] },
+    { "id": "oauth2", "question": "What happens after a successful Google OAuth2 login in the loan system?", "relevant": ["OAuth2SuccessHandler"], "mustMention": ["token"] },
+    { "id": "bytevault-headers", "question": "Which headers does the ByteVault customer portal send to the API gateway?", "relevant": ["frontend-backend-contract"], "mustMention": ["X-Correlation-ID"] },
+    { "id": "education", "question": "What is my CGPA, university and specialisation?", "relevant": ["Resume"], "mustMention": ["9.55", "Generative AI"] },
+    { "id": "hackathon", "question": "How far did I get in the Adobe India Hackathon?", "relevant": ["Resume"], "mustMention": ["Round 1"] },
+    { "id": "funds-raised", "question": "How much money has the trust donation platform raised and from how many donors?", "relevant": ["Resume"], "mustMention": ["50,000"] },
+    { "id": "outbox", "question": "Which project uses the transactional outbox pattern and why?", "relevant": ["Resume"], "mustMention": ["RabbitMQ"] }
+  ]
+}

@@ -1,0 +1,56 @@
+server:
+  port: ${PORT:8777}   # not 8080, so it can run next to your other Spring Boot apps
+  # Local-only: /api/ingest reads arbitrary paths on this machine, so never expose it on the network.
+  address: 127.0.0.1
+
+spring:
+  application:
+    name: career-rag
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/careerrag}
+    username: ${DB_USER:careerrag}
+    password: ${DB_PASSWORD:careerrag}
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,info
+
+careerrag:
+  # auto = gemini when GEMINI_API_KEY is set, otherwise offline (deterministic, no LLM)
+  provider: ${CAREERRAG_PROVIDER:auto}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    base-url: https://generativelanguage.googleapis.com/v1beta
+    chat-model: ${GEMINI_CHAT_MODEL:gemini-2.5-flash}
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+  ollama:
+    base-url: ${OLLAMA_URL:http://localhost:11434}
+    chat-model: ${OLLAMA_CHAT_MODEL:llama3.2}
+    embedding-model: ${OLLAMA_EMBEDDING_MODEL:nomic-embed-text}
+  chunking:
+    strategy: structure   # structure | fixed  (compare them with the eval harness)
+    max-words: 220
+    overlap-words: 40
+  retrieval:
+    top-k: 5
+    candidate-pool: 20
+    rrf-k: 60
+  ingest:
+    # Put your own paths in config/application.yml (git-ignored) instead of here.
+    paths: []
+    include-extensions: [pdf, md, txt, java, ts, tsx, js, jsx, py, sql]
+    exclude-dirs: [node_modules, target, dist, build, .git, .idea, .vscode, uploads, receipts,
+                   test-results, playwright-report, brag-output, coverage, .mvn, out, bin]
+    exclude-files: [package-lock.json]
+    max-file-bytes: 200000
+    redact-pii: true
+  eval:
+    golden-set: eval/golden-set.json
+    report-dir: eval/reports
